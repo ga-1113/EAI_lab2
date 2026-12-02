@@ -2,6 +2,8 @@
 
 本流程使用專案自訂的剪枝 ResNet50（CIFAR-10，10 類），在開發電腦匯出 FP32 ONNX，再以 ONNX Runtime 在 server 或 Raspberry Pi CPU 上推論。不需要重新訓練，也不需要更動既有 notebook。
 
+**若沒有保留訓練權重，需要從頭訓練，請先依 [SERVER_SETUP.md](SERVER_SETUP.md) 建置 GPU 訓練環境並執行三階段流程。**
+
 建議先用 x86-64 Linux server 或 Raspberry Pi 5＋64 位元 Raspberry Pi OS 驗證。以下 Linux 指令也適用於 server。建議 Python 3.11／3.12，套件必須有對應作業系統、Python 版本及 CPU 架構的 wheel。
 
 ## 1. 開發電腦：準備訓練好的權重

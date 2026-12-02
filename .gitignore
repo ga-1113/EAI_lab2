@@ -7,6 +7,10 @@ __pycache__/
 
 # Downloaded training data and training checkpoints
 data/
+checkpoints/
+server_notebooks/
+results/
+logs/
 *.pth
 *.pt
 
