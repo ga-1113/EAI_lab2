@@ -1,0 +1,5 @@
+# Install in the development environment that performs ONNX export.
+-r requirements.txt
+torch>=2.9,<3
+onnx>=1.19,<2
+onnxscript>=0.5,<1

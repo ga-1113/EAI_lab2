@@ -7,16 +7,20 @@ import torch.nn.functional as F
 # ----------------------
 class Bottleneck(nn.Module):
     expansion = 4 # 最後一層通道輸出是中間層(planes)的4倍
-    def __init__(self, in_channels, planes, out_channels, downsample=None, stride=1):
+    def __init__(self, in_channels, planes, out_channels=None, stride=1, downsample=None):
         super(Bottleneck, self).__init__()
 
+        # 如果沒有提供 out_channels，使用默認值
+        if out_channels is None:
+            out_channels = [planes, planes, planes * self.expansion]
+        
         assert len(out_channels) == 3, "Bottleneck requires out_channels list of length 3"
         
         ################################################
         # Please replace ??? with the correct variable #            
         # example: in_channels, out_channels[0], ...   #
         ################################################
-        self.conv1 = nn.Conv2d(in_channels, out_channels[0], kernel_size=1, stride=1, padding=0, bias=False) #改變通道數
+        self.conv1 = nn.Conv2d(in_channels, out_channels[0], kernel_size=1, stride=1, padding=0, bias=False)
         self.bn1 = nn.BatchNorm2d(out_channels[0])
 
         self.conv2 = nn.Conv2d(out_channels[0], out_channels[1], kernel_size=3, stride=stride, padding=1, bias=False)
@@ -27,6 +31,7 @@ class Bottleneck(nn.Module):
 
         self.relu = nn.ReLU(inplace=True)
         self.downsample = downsample
+        self.stride = stride
 
     def forward(self, x):
         identity = x
@@ -58,46 +63,45 @@ class ResNet(nn.Module):
         self.current_cfg_idx += 1
         self.inplanes = 64
 
+        # 計算每個 layer 需要多少個 cfg 元素
+        self.cfg = cfg
+
         # Layer1~Layer4
-        self.layer1 = self._make_layer(block, 64, layers[0], cfg)
-        self.layer2 = self._make_layer(block, 128, layers[1], cfg, stride=2)
-        self.layer3 = self._make_layer(block, 256, layers[2], cfg, stride=2)
-        self.layer4 = self._make_layer(block, 512, layers[3], cfg, stride=2)
+        self.layer1 = self._make_layer(block, 64, layers[0], stride=1)
+        self.layer2 = self._make_layer(block, 128, layers[1], stride=2)
+        self.layer3 = self._make_layer(block, 256, layers[2], stride=2)
+        self.layer4 = self._make_layer(block, 512, layers[3], stride=2)
 
         # Classifier
         self.avgpool = nn.AdaptiveAvgPool2d((1,1))
         self.fc = nn.Linear(self.inplanes, num_classes)
 
     
-    def _make_layer(self, block, planes, blocks, cfg, stride=1):
+    def _make_layer(self, block, planes, blocks, stride=1):
         #############################################################################
         # Figure out how to generate the correct layers and downsample based on cfg #
         #############################################################################
+        current_cfg = self.cfg[self.current_cfg_idx:self.current_cfg_idx+3]
+        
         downsample = None
-
-        first_out_channels = cfg[self.current_cfg_idx+2]
-        if stride != 1 or self.inplanes != first_out_channels:
+        if stride != 1 or self.inplanes != current_cfg[2]:
             downsample = nn.Sequential(
-                nn.Conv2d(self.inplanes, first_out_channels, kernel_size=1, stride=stride, bias=False),
-                nn.BatchNorm2d(first_out_channels)
+                nn.Conv2d(self.inplanes, current_cfg[2],
+                          kernel_size=1, stride=stride, padding=0, bias=False),
+                # nn.BatchNorm2d(planes * block.expansion),
             )
 
+        # 第一個 block
         layers = []
-        out_channels = [cfg[self.current_cfg_idx],
-                        cfg[self.current_cfg_idx+1],
-                        cfg[self.current_cfg_idx+2]]
-        
-        layers.append(block(self.inplanes, planes, out_channels, downsample, stride))
-        
-        self.inplanes = first_out_channels
+        layers.append(block(self.inplanes, planes, current_cfg, stride, downsample))
         self.current_cfg_idx += 3
-
+        self.inplanes = current_cfg[2]
+        
+        # 其餘的 blocks
         for i in range(1, blocks):
-            out_channels = [cfg[self.current_cfg_idx],
-                            cfg[self.current_cfg_idx+1],
-                            cfg[self.current_cfg_idx+2]]
-            layers.append(block(self.inplanes, planes, out_channels))
-            self.inplanes = cfg[self.current_cfg_idx+2]
+            current_cfg = self.cfg[self.current_cfg_idx:self.current_cfg_idx+3]
+            layers.append(block(self.inplanes, planes, current_cfg))
+            self.inplanes = current_cfg[2]
             self.current_cfg_idx += 3
 
         return nn.Sequential(*layers)

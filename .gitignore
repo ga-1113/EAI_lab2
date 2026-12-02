@@ -1,0 +1,13 @@
+# Python environments and caches
+__pycache__/
+*.py[cod]
+.venv/
+.venv-*/
+.pytest_cache/
+
+# Downloaded training data and training checkpoints
+data/
+*.pth
+*.pt
+
+# ONNX deployment files in artifacts/ are intentionally NOT ignored.

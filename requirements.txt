@@ -1,0 +1,4 @@
+# Server / edge inference only. PyTorch is not needed here.
+numpy>=1.26,<3
+Pillow>=10,<13
+onnxruntime>=1.23,<2
